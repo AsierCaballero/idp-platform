@@ -5,8 +5,6 @@ Perfectas para tests unitarios y modo --local del CLI.
 """
 from __future__ import annotations
 
-from typing import Optional
-
 from idp.core.domain.models import (
     AuditLog,
     Project,
@@ -73,7 +71,7 @@ class InMemoryProjectRepository(ProjectRepository):
     def list_by_team(
         self,
         team_id: str,
-        status: Optional[ProjectStatus] = None,
+        status: ProjectStatus | None = None,
     ) -> list[Project]:
         results = [
             p for p in self._projects.values()
@@ -85,7 +83,7 @@ class InMemoryProjectRepository(ProjectRepository):
 
     def list_all(
         self,
-        status: Optional[ProjectStatus] = None,
+        status: ProjectStatus | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[Project], int]:
@@ -107,8 +105,8 @@ class InMemoryProjectRepository(ProjectRepository):
         self._audit_logs.append(log)
 
     def get_audit_logs(self, project_id: str, limit: int = 50) -> list[AuditLog]:
-        logs = [l for l in self._audit_logs if l.project_id == project_id]
-        return sorted(logs, key=lambda l: l.created_at, reverse=True)[:limit]
+        logs = [log for log in self._audit_logs if log.project_id == project_id]
+        return sorted(logs, key=lambda log: log.created_at, reverse=True)[:limit]
 
     def clear(self) -> None:
         self._projects.clear()

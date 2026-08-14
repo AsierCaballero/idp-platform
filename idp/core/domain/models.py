@@ -8,12 +8,11 @@ import enum
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _new_id() -> str:
@@ -29,7 +28,7 @@ def to_slug(value: str) -> str:
 
 # ── Enums ─────────────────────────────────────────────────────────
 
-class ProjectStatus(str, enum.Enum):
+class ProjectStatus(enum.StrEnum):
     PENDING      = "pending"
     PROVISIONING = "provisioning"
     ACTIVE       = "active"
@@ -38,13 +37,13 @@ class ProjectStatus(str, enum.Enum):
     DELETED      = "deleted"
 
 
-class EnvironmentTier(str, enum.Enum):
+class EnvironmentTier(enum.StrEnum):
     DEV     = "dev"
     STAGING = "staging"
     PROD    = "prod"
 
 
-class ProvisioningStep(str, enum.Enum):
+class ProvisioningStep(enum.StrEnum):
     GITHUB_REPO    = "github_repo"
     GITHUB_BRANCH  = "github_branch_protection"
     GITHUB_ACTIONS = "github_actions"
@@ -56,7 +55,7 @@ class ProvisioningStep(str, enum.Enum):
     SECRETS        = "secrets_store"
 
 
-class AuditAction(str, enum.Enum):
+class AuditAction(enum.StrEnum):
     CREATE      = "create"
     UPDATE      = "update"
     DELETE      = "delete"
@@ -104,7 +103,7 @@ class ResourceQuota:
             raise ValueError("memory_limit debe ser >= memory_request")
 
     @classmethod
-    def for_prod(cls) -> "ResourceQuota":
+    def for_prod(cls) -> ResourceQuota:
         return cls(
             cpu_request="500m", cpu_limit="2000m",
             memory_request="512Mi", memory_limit="2Gi",
@@ -112,7 +111,7 @@ class ResourceQuota:
         )
 
     @classmethod
-    def for_dev(cls) -> "ResourceQuota":
+    def for_dev(cls) -> ResourceQuota:
         return cls(
             cpu_request="50m", cpu_limit="200m",
             memory_request="64Mi", memory_limit="256Mi",
@@ -131,11 +130,11 @@ class Team:
     name: str
     id: str = field(default_factory=_new_id)
     slug: str = field(default="")
-    description: Optional[str] = None
-    email: Optional[str] = None
-    slack_channel: Optional[str] = None
-    github_team: Optional[str] = None
-    cost_center: Optional[str] = None
+    description: str | None = None
+    email: str | None = None
+    slack_channel: str | None = None
+    github_team: str | None = None
+    cost_center: str | None = None
     is_active: bool = True
     created_at: datetime = field(default_factory=_utcnow)
     updated_at: datetime = field(default_factory=_utcnow)
@@ -170,8 +169,8 @@ class Team:
 class ProjectEnvironment:
     tier: EnvironmentTier
     quota: ResourceQuota = field(default_factory=ResourceQuota)
-    k8s_namespace: Optional[str] = None
-    argocd_app_name: Optional[str] = None
+    k8s_namespace: str | None = None
+    argocd_app_name: str | None = None
     is_active: bool = True
     created_at: datetime = field(default_factory=_utcnow)
 
@@ -185,27 +184,27 @@ class Project:
     team_id: str
     id: str = field(default_factory=_new_id)
     slug: str = field(default="")
-    description: Optional[str] = None
-    owner_email: Optional[str] = None
+    description: str | None = None
+    owner_email: str | None = None
     status: ProjectStatus = ProjectStatus.PENDING
     environments: list[ProjectEnvironment] = field(default_factory=list)
     tags: dict[str, str] = field(default_factory=dict)
 
     # External refs
-    github_repo_url: Optional[str] = None
-    github_repo_name: Optional[str] = None
-    k8s_namespace: Optional[str] = None
-    argocd_app_name: Optional[str] = None
+    github_repo_url: str | None = None
+    github_repo_name: str | None = None
+    k8s_namespace: str | None = None
+    argocd_app_name: str | None = None
 
     # Provisioning state
     provisioning_steps: dict[str, str] = field(default_factory=dict)
-    error_message: Optional[str] = None
-    provisioning_started_at: Optional[datetime] = None
-    provisioning_completed_at: Optional[datetime] = None
+    error_message: str | None = None
+    provisioning_started_at: datetime | None = None
+    provisioning_completed_at: datetime | None = None
 
     # Lifecycle
     is_deleted: bool = False
-    deleted_at: Optional[datetime] = None
+    deleted_at: datetime | None = None
     created_at: datetime = field(default_factory=_utcnow)
     updated_at: datetime = field(default_factory=_utcnow)
 
@@ -233,7 +232,7 @@ class Project:
         return self.status in (ProjectStatus.PENDING, ProjectStatus.FAILED)
 
     @property
-    def provisioning_duration_seconds(self) -> Optional[float]:
+    def provisioning_duration_seconds(self) -> float | None:
         if self.provisioning_started_at and self.provisioning_completed_at:
             return (
                 self.provisioning_completed_at - self.provisioning_started_at
@@ -274,7 +273,7 @@ class Project:
             raise ValueError("Máximo 20 tags por proyecto")
         self.tags[key] = value
 
-    def get_environment(self, tier: EnvironmentTier) -> Optional[ProjectEnvironment]:
+    def get_environment(self, tier: EnvironmentTier) -> ProjectEnvironment | None:
         return next((e for e in self.environments if e.tier == tier), None)
 
     def __repr__(self) -> str:
@@ -289,8 +288,8 @@ class AuditLog:
     id: str = field(default_factory=_new_id)
     success: bool = True
     details: dict = field(default_factory=dict)
-    error: Optional[str] = None
-    duration_ms: Optional[int] = None
+    error: str | None = None
+    duration_ms: int | None = None
     created_at: datetime = field(default_factory=_utcnow)
 
     def __repr__(self) -> str:
@@ -318,7 +317,7 @@ class K8sNamespaceResult:
 class ProvisioningResult:
     project: Project
     completed_steps: list[str]
-    failed_step: Optional[str] = None
+    failed_step: str | None = None
     duration_ms: int = 0
 
     @property

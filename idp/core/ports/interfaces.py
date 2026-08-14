@@ -7,7 +7,7 @@ Usa ABC + Protocol para máxima flexibilidad.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Optional, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from idp.core.domain.models import (
     AuditLog,
@@ -18,7 +18,6 @@ from idp.core.domain.models import (
     ResourceQuota,
     Team,
 )
-
 
 # ── Storage ports ─────────────────────────────────────────────────
 
@@ -51,13 +50,13 @@ class ProjectRepository(ABC):
     @abstractmethod
     def list_by_team(
         self, team_id: str,
-        status: Optional[ProjectStatus] = None
+        status: ProjectStatus | None = None
     ) -> list[Project]: ...
 
     @abstractmethod
     def list_all(
         self,
-        status: Optional[ProjectStatus] = None,
+        status: ProjectStatus | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[Project], int]: ...

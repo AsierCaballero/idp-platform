@@ -9,13 +9,11 @@ import asyncio
 import json
 import os
 import sys
-from typing import Optional
 
 try:
     import httpx
     import typer
     from rich.console import Console
-    from rich.panel import Panel
     from rich.progress import Progress, SpinnerColumn, TextColumn
     from rich.table import Table
     HAS_DEPS = True
@@ -34,7 +32,7 @@ if HAS_DEPS:
     def _api() -> str:
         return os.getenv("IDP_API_URL", "http://localhost:8000/api/v1")
 
-    def _client() -> "httpx.AsyncClient":
+    def _client() -> httpx.AsyncClient:
         hdrs = {"Content-Type": "application/json"}
         if key := os.getenv("IDP_API_KEY"):
             hdrs["X-API-Key"] = key
@@ -55,7 +53,7 @@ if HAS_DEPS:
         desc:    str           = typer.Option("", "--desc", "-d"),
         envs:    str           = typer.Option("dev", "--envs", "-e",
                                               help="dev,staging,prod"),
-        owner:   Optional[str] = typer.Option(None, "--owner", "-o"),
+        owner:   str | None = typer.Option(None, "--owner", "-o"),
         as_json: bool          = typer.Option(False, "--json"),
     ):
         """Crea un proyecto y lanza el provisioning."""
@@ -154,9 +152,9 @@ if HAS_DEPS:
     @team.command("create")
     def team_create(
         name:        str           = typer.Argument(...),
-        email:       Optional[str] = typer.Option(None, "--email"),
-        slack:       Optional[str] = typer.Option(None, "--slack"),
-        github_team: Optional[str] = typer.Option(None, "--github-team"),
+        email:       str | None = typer.Option(None, "--email"),
+        slack:       str | None = typer.Option(None, "--slack"),
+        github_team: str | None = typer.Option(None, "--github-team"),
         as_json:     bool          = typer.Option(False, "--json"),
     ):
         """Crea un equipo."""

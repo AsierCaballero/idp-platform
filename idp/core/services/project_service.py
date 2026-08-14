@@ -5,9 +5,9 @@ Sin frameworks, puro Python.
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import time
-from typing import Optional
 
 from idp.core.domain.models import (
     AuditAction,
@@ -27,7 +27,6 @@ from idp.core.exceptions import (
     ProjectAlreadyExistsError,
     ProvisioningError,
     TeamAlreadyExistsError,
-    TeamNotFoundError,
 )
 from idp.core.ports.interfaces import (
     GitHubPort,
@@ -51,11 +50,11 @@ class TeamService:
         self,
         name: str,
         *,
-        description: Optional[str] = None,
-        email: Optional[str] = None,
-        slack_channel: Optional[str] = None,
-        github_team: Optional[str] = None,
-        cost_center: Optional[str] = None,
+        description: str | None = None,
+        email: str | None = None,
+        slack_channel: str | None = None,
+        github_team: str | None = None,
+        cost_center: str | None = None,
     ) -> Team:
         slug = to_slug(name)
         if self.repo.exists_slug(slug):
@@ -105,10 +104,10 @@ class ProjectService:
         name: str,
         team_id: str,
         *,
-        description: Optional[str] = None,
-        owner_email: Optional[str] = None,
-        environments: Optional[list[dict]] = None,
-        tags: Optional[dict[str, str]] = None,
+        description: str | None = None,
+        owner_email: str | None = None,
+        environments: list[dict] | None = None,
+        tags: dict[str, str] | None = None,
     ) -> Project:
         # Validar team existe
         team = self.team_repo.get_by_id(team_id)
@@ -145,14 +144,14 @@ class ProjectService:
 
     def list_projects(
         self,
-        status: Optional[ProjectStatus] = None,
+        status: ProjectStatus | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[Project], int]:
         return self.project_repo.list_all(status=status, page=page, page_size=page_size)
 
     def list_by_team(
-        self, team_id: str, status: Optional[ProjectStatus] = None
+        self, team_id: str, status: ProjectStatus | None = None
     ) -> list[Project]:
         # Verificar que el team existe
         self.team_repo.get_by_id(team_id)
@@ -187,7 +186,7 @@ class ProvisioningService:
         k8s: KubernetesPort,
         namespace_prefix: str = "idp",
         argocd_enabled: bool = False,
-        notifications: Optional[NotificationPort] = None,
+        notifications: NotificationPort | None = None,
     ):
         self.project_repo = project_repo
         self.team_repo = team_repo
@@ -249,7 +248,7 @@ class ProvisioningService:
             for env in project.environments:
                 if not env.is_active:
                     continue
-                ns_name = self._ns_name(project.slug, env.tier.value)
+                self._ns_name(project.slug, env.tier.value)
 
                 project.set_step(ProvisioningStep.K8S_NAMESPACE, "running")
                 ns = await self.k8s.create_namespace(
@@ -301,10 +300,9 @@ class ProvisioningService:
             ))
 
             if self.notifications:
-                try:
+                with contextlib.suppress(Exception):
                     await self.notifications.notify_project_ready(project, team)
-                except Exception:
-                    pass  # Notificaciones no son críticas
+                # Notificaciones no son críticas
 
             logger.info(f"Provisioning OK: {project.slug} ({duration_ms}ms)")
             return ProvisioningResult(

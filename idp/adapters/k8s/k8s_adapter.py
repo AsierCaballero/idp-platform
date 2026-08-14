@@ -97,10 +97,10 @@ class KubernetesAdapter:
             self._rbac = client.RbacAuthorizationV1Api()
             self._networking = client.NetworkingV1Api()
             self._loaded = True
-        except ImportError:
-            raise ImportError("kubernetes_asyncio es necesario para el adapter real de K8s")
+        except ImportError as err:
+            raise ImportError("kubernetes_asyncio es necesario para el adapter real de K8s") from err
         except Exception as e:
-            raise KubernetesError(f"No se pudo cargar kubeconfig: {e}")
+            raise KubernetesError(f"No se pudo cargar kubeconfig: {e}") from e
 
     def _ns(self, project_slug: str, tier: str) -> str:
         return f"{self.namespace_prefix}-{project_slug}-{tier}"

@@ -24,7 +24,7 @@ from idp.adapters.github.github_adapter import MockGitHubAdapter
 from idp.adapters.k8s.k8s_adapter import MockKubernetesAdapter
 
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 # ── ResourceQuota ─────────────────────────────────────────────────
 class TestResourceQuota(unittest.TestCase):

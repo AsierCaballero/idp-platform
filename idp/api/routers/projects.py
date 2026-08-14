@@ -3,8 +3,8 @@ idp/api/routers/projects.py
 """
 from __future__ import annotations
 
-import asyncio
-from typing import Any, Optional
+import contextlib
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Query, status
 from pydantic import BaseModel, Field
@@ -16,16 +16,16 @@ from idp.core.services.project_service import ProjectService, ProvisioningServic
 class ProjectCreateRequest(BaseModel):
     name: str = Field(..., min_length=3, max_length=128)
     team_id: str
-    description: Optional[str] = None
-    owner_email: Optional[str] = None
+    description: str | None = None
+    owner_email: str | None = None
     environments: list[dict] = Field(default_factory=lambda: [{"tier": "dev"}])
-    tags: Optional[dict[str, str]] = None
+    tags: dict[str, str] | None = None
 
 
 class ProjectUpdateRequest(BaseModel):
-    description: Optional[str] = None
-    owner_email: Optional[str] = None
-    tags: Optional[dict[str, str]] = None
+    description: str | None = None
+    owner_email: str | None = None
+    tags: dict[str, str] | None = None
 
 
 def _serialize_project(p) -> dict[str, Any]:
@@ -88,17 +88,16 @@ def build_router(svc: ProjectService, provisioning: ProvisioningService) -> APIR
         )
 
         async def _provision():
-            try:
+            with contextlib.suppress(Exception):
                 await provisioning.provision(project.id, actor=data.owner_email or "api")
-            except Exception as e:
-                pass  # Estado ya guardado en repo como FAILED
+            # Estado ya guardado en repo como FAILED
 
         background_tasks.add_task(_provision)
         return _serialize_project(project)
 
     @router.get("")
     async def list_projects(
-        status_filter: Optional[str] = Query(None, alias="status"),
+        status_filter: str | None = Query(None, alias="status"),
         page: int = Query(1, ge=1),
         page_size: int = Query(20, ge=1, le=100),
     ) -> dict:
@@ -150,10 +149,8 @@ def build_router(svc: ProjectService, provisioning: ProvisioningService) -> APIR
             )
 
         async def _reprovision():
-            try:
+            with contextlib.suppress(Exception):
                 await provisioning.provision(project_id, actor="api-reprovision")
-            except Exception:
-                pass
 
         background_tasks.add_task(_reprovision)
         return {"project_id": project_id, "status": "reprovisioning"}
@@ -166,17 +163,17 @@ def build_router(svc: ProjectService, provisioning: ProvisioningService) -> APIR
         logs = svc.get_audit_logs(project_id, limit=limit)
         return [
             {
-                "id": l.id,
-                "project_id": l.project_id,
-                "action": l.action.value,
-                "actor": l.actor,
-                "success": l.success,
-                "details": l.details,
-                "error": l.error,
-                "duration_ms": l.duration_ms,
-                "created_at": l.created_at.isoformat(),
+                "id": log.id,
+                "project_id": log.project_id,
+                "action": log.action.value,
+                "actor": log.actor,
+                "success": log.success,
+                "details": log.details,
+                "error": log.error,
+                "duration_ms": log.duration_ms,
+                "created_at": log.created_at.isoformat(),
             }
-            for l in logs
+            for log in logs
         ]
 
     @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)

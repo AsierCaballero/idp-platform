@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import base64
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from idp.core.domain.models import GitHubRepoResult
 from idp.core.exceptions import GitHubError, GitHubRateLimitError
@@ -103,7 +103,7 @@ class GitHubAdapter:
         self.api_url = api_url
         self._client: Any = None
 
-    async def __aenter__(self) -> "GitHubAdapter":
+    async def __aenter__(self) -> GitHubAdapter:
         try:
             import httpx
             self._client = httpx.AsyncClient(
@@ -115,8 +115,8 @@ class GitHubAdapter:
                 },
                 timeout=30.0,
             )
-        except ImportError:
-            raise ImportError("httpx es necesario para el adapter real de GitHub")
+        except ImportError as err:
+            raise ImportError("httpx es necesario para el adapter real de GitHub") from err
         return self
 
     async def __aexit__(self, *_) -> None:
