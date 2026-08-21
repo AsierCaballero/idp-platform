@@ -7,6 +7,14 @@ Internal Developer Platform — self-service infrastructure for development team
 [![Tests](https://img.shields.io/badge/tests-30%20passing-brightgreen)](tests/)
 [![Architecture](https://img.shields.io/badge/architecture-hexagonal-purple)](#architecture)
 
+## Who this is for
+
+Engineering orgs that want **self-service environments** without ticket queues: standardized repos, CI, namespaces and GitOps in one flow. Built as a portfolio reference of how I design platform products for clients (CLI + API + operator + Terraform).
+
+**Limitations:** adapters ship with mocks for local demos; production GitHub/K8s wiring and Azure deploy are gated behind real credentials (`workflow_dispatch`).
+
+**Engagements:** [Calendly](https://calendly.com/asier-caballero) · [Profile](https://github.com/AsierCaballero)
+
 ---
 
 ## Quick Demo
