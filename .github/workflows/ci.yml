@@ -49,7 +49,6 @@ jobs:
     name: Build & Push
     runs-on: ubuntu-latest
     needs: [test, lint]
-    if: github.ref == 'refs/heads/main' || github.event_name == 'release'
     permissions:
       contents: read
       packages: write
@@ -69,10 +68,11 @@ jobs:
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=sha,prefix=sha-
+      # push=true only on manual dispatch or release; CI validates the build on every push/PR
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
+          push: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'release' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
